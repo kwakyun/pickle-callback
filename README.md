@@ -37,14 +37,11 @@ https://github.com/user-attachments/assets/b71d8cc6-df58-4a97-9f4f-a251a772e820
 
 ## 1. 시연 영상
 
-https://github.com/user-attachments/assets/6deb27ab-7a1f-4080-8b50-9b8d8e8c6274
+| 원본 속도 영상 (2분 10초) | 3배속 미리보기 (GIF) |
+| :---: | :---: |
+| https://github.com/user-attachments/assets/6deb27ab-7a1f-4080-8b50-9b8d8e8c6274 | <img width="300" alt="demo" src="https://github.com/user-attachments/assets/7ec52862-77e8-48e0-aa35-40707a0a15e4" /> |
 
-
-<p align="center">
-  <img width="480" height="1040" alt="demo" src="https://github.com/user-attachments/assets/7ec52862-77e8-48e0-aa35-40707a0a15e4" />
-</p>
-
-위 GIF는 3배속 미리보기입니다. 원본 속도 영상(약 2분 10초, 720x1600, H.264)은 [docs/assets/demo.mp4](docs/assets/demo.mp4)에서 볼 수 있습니다.
+위 GIF는 3배속 미리보기입니다.
 
 촬영 환경
 
