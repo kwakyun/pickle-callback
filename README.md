@@ -35,7 +35,7 @@
 
 | 원본 속도 영상 (2분 10초) | 3배속 미리보기 (GIF) |
 | :---: | :---: |
-| https://github.com/user-attachments/assets/6deb27ab-7a1f-4080-8b50-9b8d8e8c6274 | <img width="300" alt="demo" src="https://github.com/user-attachments/assets/7ec52862-77e8-48e0-aa35-40707a0a15e4" /> |
+| https://github.com/user-attachments/assets/68d1304e-1d39-47bb-93cc-e9dec2d176e9 | <img width="300" alt="demo" src="https://github.com/user-attachments/assets/7ec52862-77e8-48e0-aa35-40707a0a15e4" /> |
 
 위 GIF는 3배속 미리보기입니다.
 
@@ -105,6 +105,7 @@ Clean Architecture 기반 멀티 모듈 구조입니다. 도메인 계층은 And
 
 ```mermaid
 flowchart TB
+
     app[":app<br/>Application, MainActivity, Hilt 진입점"]
 
     subgraph feature["feature 계층 (Android Library)"]
