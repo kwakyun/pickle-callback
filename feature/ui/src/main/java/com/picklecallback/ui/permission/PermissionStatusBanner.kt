@@ -2,17 +2,20 @@ package com.picklecallback.ui.permission
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.BatteryAlert
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -21,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -37,6 +41,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.picklecallback.ui.theme.LocalPickleStatusColors
 
+/**
+ * Compact warning banner shown on Home only while a runtime permission is missing
+ * or battery optimization is still on. Both conditions share one warning surface.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PermissionStatusBanner(
     modifier: Modifier = Modifier,
@@ -76,126 +85,137 @@ fun PermissionStatusBanner(
         }
     }
 
-    if (missingPermissions.isEmpty() && isIgnoringBatteryOptimizations) {
+    val needsPermissions = missingPermissions.isNotEmpty()
+    val needsBattery = !isIgnoringBatteryOptimizations
+    if (!needsPermissions && !needsBattery) {
         return
     }
 
     val statusColors = LocalPickleStatusColors.current
+    val fg = statusColors.onWarningContainer
 
-    Column(
+    Card(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = statusColors.warningContainer,
+            contentColor = fg,
+        ),
     ) {
-        if (missingPermissions.isNotEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ),
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (needsPermissions) {
+                val labels = missingPermissions.joinToString(" · ") {
+                    PermissionHelper.permissionDisplayName(it)
+                }
+                BannerMessage(
+                    icon = Icons.Rounded.Shield,
+                    title = "필수 권한이 필요합니다",
+                    body = "부재중 감지와 자동 문자 발송에 필요해요. 누락: $labels",
+                )
+            }
+            if (needsBattery) {
+                BannerMessage(
+                    icon = Icons.Rounded.BatteryAlert,
+                    title = if (needsPermissions) null else "배터리 최적화 해제 권장",
+                    body = "배터리 최적화를 해제하면 백그라운드에서도 안정적으로 동작합니다.",
+                )
+            }
+
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 32.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Warning,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "필수 권한이 필요합니다",
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                    }
-
-                    val labels = missingPermissions.joinToString(" · ") {
-                        PermissionHelper.permissionDisplayName(it)
-                    }
-                    Text(
-                        text = "부재중 감지와 자동 문자 발송을 위해 아래 권한을 허용해 주세요.\n누락된 권한: $labels",
-                        style = MaterialTheme.typography.bodySmall,
+                if (needsPermissions) {
+                    BannerButton(
+                        text = "권한 허용",
+                        filled = true,
+                        contentColor = fg,
+                        onClick = { permissionLauncher.launch(missingPermissions.toTypedArray()) },
                     )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Button(
-                            onClick = {
-                                permissionLauncher.launch(missingPermissions.toTypedArray())
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError,
-                            ),
-                        ) {
-                            Text(text = "권한 허용하기")
-                        }
-
-                        if (hasRequestedOnce) {
-                            TextButton(
-                                onClick = { PermissionHelper.openAppDetailsSettings(context) },
-                                colors = ButtonDefaults.textButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                ),
-                            ) {
-                                Text(text = "앱 설정 열기")
-                            }
-                        }
+                    if (hasRequestedOnce) {
+                        BannerButton(
+                            text = "앱 설정",
+                            filled = false,
+                            contentColor = fg,
+                            onClick = { PermissionHelper.openAppDetailsSettings(context) },
+                        )
                     }
+                }
+                if (needsBattery) {
+                    BannerButton(
+                        text = "배터리 설정",
+                        filled = !needsPermissions,
+                        contentColor = fg,
+                        onClick = { PermissionHelper.openBatteryOptimizationSettings(context) },
+                    )
                 }
             }
         }
+    }
+}
 
-        if (!isIgnoringBatteryOptimizations) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = statusColors.warningContainer,
-                    contentColor = statusColors.onWarningContainer,
-                ),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Warning,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "배터리 최적화 해제 권장",
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                    }
-
-                    Text(
-                        text = "절전 상태에서도 부재중 전화를 놓치지 않고 자동 문자를 발송하려면 배터리 최적화에서 제외해 주세요.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    OutlinedButton(
-                        onClick = { PermissionHelper.openBatteryOptimizationSettings(context) },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = statusColors.onWarningContainer,
-                        ),
-                    ) {
-                        Text(text = "배터리 최적화 해제")
-                    }
-                }
+@Composable
+private fun BannerMessage(
+    icon: ImageVector,
+    title: String?,
+    body: String,
+) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier
+                .padding(top = 1.dp)
+                .size(20.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (title != null) {
+                Text(text = title, style = MaterialTheme.typography.titleSmall)
             }
+            Text(text = body, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun BannerButton(
+    text: String,
+    filled: Boolean,
+    contentColor: Color,
+    onClick: () -> Unit,
+) {
+    val padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+    val sizeModifier = Modifier.heightIn(min = 36.dp)
+    if (filled) {
+        Button(
+            onClick = onClick,
+            modifier = sizeModifier,
+            contentPadding = padding,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = contentColor,
+                contentColor = MaterialTheme.colorScheme.surface,
+            ),
+        ) {
+            Text(text = text, style = MaterialTheme.typography.labelLarge)
+        }
+    } else {
+        OutlinedButton(
+            onClick = onClick,
+            modifier = sizeModifier,
+            contentPadding = padding,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
+            border = BorderStroke(1.dp, contentColor.copy(alpha = 0.5f)),
+        ) {
+            Text(text = text, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

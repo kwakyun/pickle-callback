@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,11 +19,8 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +28,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -49,6 +44,21 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.picklecallback.model.ActiveSchedule
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import com.picklecallback.ui.theme.NestedSurface
+import com.picklecallback.ui.theme.PickleSectionCard
+import com.picklecallback.ui.theme.PickleShapeTokens
+import com.picklecallback.ui.theme.SectionHeader
+import com.picklecallback.ui.theme.SoftDivider
+import com.picklecallback.ui.theme.SwitchSettingRow
+import com.picklecallback.ui.theme.tabular
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +91,9 @@ fun RulesScreen(
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -89,7 +102,7 @@ fun RulesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "schedule_section") {
@@ -132,10 +145,6 @@ fun RulesScreen(
             item(key = "privacy_policy_card") {
                 PrivacyPolicyNoticeCard()
             }
-
-            item(key = "bottom_spacer") {
-                Spacer(modifier = Modifier.height(8.dp))
-            }
         }
     }
 
@@ -162,67 +171,81 @@ private fun ScheduleRulesCard(
     onToggleSchedule: (Long, Boolean) -> Unit,
     onDeleteSchedule: (Long) -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    PickleSectionCard {
+        SwitchSettingRow(
+            title = "지정 시간대만 동작",
+            subtitle = if (scheduleModeEnabled) {
+                "아래에서 켜져 있는 요일·시간대에만 자동 문자를 보냅니다."
+            } else {
+                "꺼져 있으면 시간대와 관계없이 항상 동작합니다."
+            },
+            checked = scheduleModeEnabled,
+            onCheckedChange = onToggleScheduleMode,
+            titleStyle = MaterialTheme.typography.titleMedium,
+        )
+
+        SoftDivider()
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            SwitchSettingRow(
-                title = "지정 시간대만 동작",
-                subtitle = if (scheduleModeEnabled) {
-                    "아래에서 켜져 있는 요일·시간대에만 자동 문자를 보냅니다."
-                } else {
-                    "현재는 자동 대응이 켜져 있으면 시간대와 무관하게 항상 동작합니다."
-                },
-                checked = scheduleModeEnabled,
-                onCheckedChange = onToggleScheduleMode,
+            Text(
+                text = "등록된 동작 시간대 (${schedules.size})",
+                style = MaterialTheme.typography.titleSmall,
             )
-
-            HorizontalDivider()
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            FilledTonalButton(
+                onClick = onAddSchedule,
+                contentPadding = PaddingValues(start = 12.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
             ) {
-                Text(
-                    text = "등록된 동작 시간대 (${schedules.size})",
-                    style = MaterialTheme.typography.titleSmall,
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
                 )
-                FilledTonalButton(onClick = onAddSchedule) {
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(text = "시간대 추가", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+
+        if (schedules.isEmpty()) {
+            NestedSurface {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Icon(
-                        imageVector = Icons.Rounded.Add,
+                        imageVector = Icons.Rounded.Schedule,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = "시간대 추가")
+                    Text(
+                        text = "등록된 시간대가 없습니다. 수업이나 회의 시간을 추가해 보세요.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
-
-            if (schedules.isEmpty()) {
-                Text(
-                    text = "등록된 시간대가 없습니다. 수업 시간이나 회의 시간 등을 추가해 보세요.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    schedules.forEach { schedule ->
-                        ScheduleItemRow(
-                            schedule = schedule,
-                            onEdit = { onEditSchedule(schedule) },
-                            onToggle = { enabled -> onToggleSchedule(schedule.id, enabled) },
-                            onDelete = { onDeleteSchedule(schedule.id) },
-                        )
-                    }
+        } else {
+            // Slots only take effect while schedule mode is on; dim them otherwise.
+            Column(
+                modifier = Modifier.alpha(if (scheduleModeEnabled) 1f else 0.6f),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                schedules.forEach { schedule ->
+                    ScheduleItemRow(
+                        schedule = schedule,
+                        onEdit = { onEditSchedule(schedule) },
+                        onToggle = { enabled -> onToggleSchedule(schedule.id, enabled) },
+                        onDelete = { onDeleteSchedule(schedule.id) },
+                    )
                 }
             }
         }
@@ -236,15 +259,11 @@ private fun ScheduleItemRow(
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
+    NestedSurface {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -255,6 +274,8 @@ private fun ScheduleItemRow(
                 Text(
                     text = schedule.label,
                     style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = ScheduleFormatting.formatDaysMask(schedule.daysOfWeekMask),
@@ -266,8 +287,12 @@ private fun ScheduleItemRow(
                         startMinute = schedule.startMinute,
                         endMinute = schedule.endMinute,
                     ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge.tabular(),
+                    color = if (schedule.enabled) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
 
@@ -275,13 +300,15 @@ private fun ScheduleItemRow(
                 IconButton(onClick = onEdit) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
-                        contentDescription = "시간대 수정",
+                        contentDescription = "${schedule.label} 수정",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Rounded.Delete,
-                        contentDescription = "시간대 삭제",
+                        contentDescription = "${schedule.label} 삭제",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Switch(
@@ -300,39 +327,24 @@ private fun CallFilterOptionsCard(
     onToggleExcludeContacts: (Boolean) -> Unit,
     onToggleIncludeRejected: (Boolean) -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = "자동 발송 필터",
-                style = MaterialTheme.typography.titleMedium,
-            )
+    PickleSectionCard {
+        SectionHeader(title = "자동 발송 필터")
 
-            SwitchSettingRow(
-                title = "연락처 저장 번호 제외",
-                subtitle = "기기에 저장된 연락처에서 온 부재중 전화에는 자동 문자를 발송하지 않습니다.",
-                checked = excludeSavedContacts,
-                onCheckedChange = onToggleExcludeContacts,
-            )
+        SwitchSettingRow(
+            title = "연락처 저장 번호 제외",
+            subtitle = "연락처에 등록된 번호에는 자동 문자를 보내지 않습니다.",
+            checked = excludeSavedContacts,
+            onCheckedChange = onToggleExcludeContacts,
+        )
 
-            HorizontalDivider()
+        SoftDivider()
 
-            SwitchSettingRow(
-                title = "직접 수신 거절 전화 포함",
-                subtitle = "기본값은 꺼짐(OFF)입니다. 켜면 통화를 직접 거절한 경우에도 부재중과 동일하게 자동 문자를 발송합니다.",
-                checked = includeRejectedCalls,
-                onCheckedChange = onToggleIncludeRejected,
-            )
-        }
+        SwitchSettingRow(
+            title = "직접 수신 거절 전화 포함",
+            subtitle = "기본값은 꺼짐입니다. 켜면 직접 거절한 전화에도 자동 문자를 보냅니다.",
+            checked = includeRejectedCalls,
+            onCheckedChange = onToggleIncludeRejected,
+        )
     }
 }
 
@@ -347,122 +359,84 @@ private fun ExcludedNumbersCard(
     var phoneInput by remember { mutableStateOf("") }
     var memoInput by remember { mutableStateOf("") }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = "지정 제외 번호 (${excludedNumbers.size})",
-                style = MaterialTheme.typography.titleMedium,
-            )
+    val submit = {
+        if (onAddExcludedNumber(phoneInput, memoInput)) {
+            phoneInput = ""
+            memoInput = ""
+        }
+    }
+
+    PickleSectionCard {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SectionHeader(title = "지정 제외 번호 (${excludedNumbers.size})")
             Text(
                 text = "등록된 번호에서 부재중 전화가 와도 자동 문자를 보내지 않습니다.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
 
+        OutlinedTextField(
+            value = phoneInput,
+            onValueChange = {
+                phoneInput = it
+                if (inputError != null) {
+                    onInputChanged()
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            shape = PickleShapeTokens.Input,
+            singleLine = true,
+            isError = inputError != null,
+            textStyle = MaterialTheme.typography.bodyLarge.tabular(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Phone,
+                imeAction = ImeAction.Next,
+            ),
+            label = { Text(text = "전화번호") },
+            placeholder = { Text(text = "010-1234-5678") },
+            supportingText = if (inputError != null) {
+                { Text(text = inputError) }
+            } else {
+                null
+            },
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             OutlinedTextField(
-                value = phoneInput,
-                onValueChange = {
-                    phoneInput = it
-                    if (inputError != null) {
-                        onInputChanged()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
+                value = memoInput,
+                onValueChange = { memoInput = it },
+                modifier = Modifier.weight(1f),
+                shape = PickleShapeTokens.Input,
                 singleLine = true,
-                isError = inputError != null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                label = { Text(text = "전화번호") },
-                placeholder = { Text(text = "010-1234-5678") },
-                supportingText = if (inputError != null) {
-                    { Text(text = inputError) }
-                } else {
-                    null
-                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+                label = { Text(text = "메모 (선택)") },
+                placeholder = { Text(text = "예: 가족, 택배") },
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Button(
+                onClick = submit,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .heightIn(min = 48.dp),
+                enabled = phoneInput.isNotBlank(),
             ) {
-                OutlinedTextField(
-                    value = memoInput,
-                    onValueChange = { memoInput = it },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    label = { Text(text = "메모 (선택)") },
-                    placeholder = { Text(text = "예: 가족, 택배") },
-                )
-
-                Button(
-                    onClick = {
-                        if (onAddExcludedNumber(phoneInput, memoInput)) {
-                            phoneInput = ""
-                            memoInput = ""
-                        }
-                    },
-                ) {
-                    Text(text = "추가")
-                }
+                Text(text = "추가")
             }
+        }
 
-            if (excludedNumbers.isEmpty()) {
-                Text(
-                    text = "지정된 제외 번호가 없습니다.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                HorizontalDivider()
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    excludedNumbers.forEach { entry ->
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Text(
-                                        text = entry.formattedNumber,
-                                        style = MaterialTheme.typography.titleSmall,
-                                    )
-                                    if (entry.memo.isNotBlank()) {
-                                        Text(
-                                            text = entry.memo,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                                IconButton(onClick = { onDeleteExcludedNumber(entry.id) }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Delete,
-                                        contentDescription = "제외 번호 삭제",
-                                    )
-                                }
-                            }
-                        }
-                    }
+        if (excludedNumbers.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                excludedNumbers.forEach { entry ->
+                    ExcludedNumberRow(
+                        entry = entry,
+                        onDelete = { onDeleteExcludedNumber(entry.id) },
+                    )
                 }
             }
         }
@@ -470,77 +444,75 @@ private fun ExcludedNumbersCard(
 }
 
 @Composable
-private fun SwitchSettingRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+private fun ExcludedNumberRow(
+    entry: ExcludedNumberUiItem,
+    onDelete: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+    NestedSurface {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = entry.formattedNumber,
+                    style = MaterialTheme.typography.titleSmall.tabular(),
+                )
+                if (entry.memo.isNotBlank()) {
+                    Text(
+                        text = " · ${entry.memo}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Rounded.Delete,
+                    contentDescription = "${entry.formattedNumber} 삭제",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-        )
     }
 }
 
 @Composable
 private fun PrivacyPolicyNoticeCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ),
+    PickleSectionCard(
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        verticalSpacing = 6,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Lock,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = "개인정보 보호 및 발송 정책",
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-            Text(
-                text = "010 번호만 자동 발송 · 기록은 마스킹 후 24시간 자동 삭제 · 외부 전송 없음",
-                style = MaterialTheme.typography.labelLarge,
+            Icon(
+                imageVector = Icons.Rounded.Lock,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
             )
             Text(
-                text = "동일 번호에는 10분 이내 중복 발송을 차단하며, 전화번호 감지와 프롬프트 생성은 모두 기기 내부에서만 처리됩니다.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                text = "개인정보 보호 및 발송 정책",
+                style = MaterialTheme.typography.titleSmall,
             )
         }
+        Text(
+            text = "010 번호만 자동 발송 · 기록은 마스킹 후 24시간 자동 삭제 · 외부 전송 없음",
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Text(
+            text = "같은 번호에는 10분 이내 중복 발송을 막고, 모든 처리는 기기 안에서만 이루어집니다.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+        )
     }
 }

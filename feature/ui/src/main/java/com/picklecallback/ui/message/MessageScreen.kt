@@ -4,13 +4,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,17 +22,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -59,6 +56,19 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.picklecallback.model.DefaultTemplates
 import com.picklecallback.model.InstalledAppInfo
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TopAppBarDefaults
+import com.picklecallback.ui.theme.LocalPickleStatusColors
+import com.picklecallback.ui.theme.NestedSurface
+import com.picklecallback.ui.theme.PickleSectionCard
+import com.picklecallback.ui.theme.PickleShapeTokens
+import com.picklecallback.ui.theme.SectionHeader
+import com.picklecallback.ui.theme.StatusPill
+import com.picklecallback.ui.theme.tabular
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +99,9 @@ fun MessageScreen(
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -97,7 +110,7 @@ fun MessageScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(key = "sms_editor_card") {
@@ -129,10 +142,6 @@ fun MessageScreen(
                     onSendTestNotification = viewModel::sendTestNotification,
                 )
             }
-
-            item(key = "bottom_spacer") {
-                Spacer(modifier = Modifier.height(8.dp))
-            }
         }
     }
 
@@ -157,84 +166,60 @@ private fun SmsTemplateEditorCard(
     onResetSms: () -> Unit,
     onSaveSms: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "자동 발송 사과 문자",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
+    val statusColors = LocalPickleStatusColors.current
+    PickleSectionCard {
+        SectionHeader(
+            title = "자동 발송 사과 문자",
+            trailing = {
+                StatusPill(
                     text = "${uiState.smsLength} / ${uiState.smsMaxSingleLength}자",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (uiState.isSmsOverLimit) {
-                        MaterialTheme.colorScheme.error
+                    containerColor = if (uiState.isSmsOverLimit) {
+                        MaterialTheme.colorScheme.errorContainer
                     } else {
-                        MaterialTheme.colorScheme.primary
+                        statusColors.successContainer
                     },
-                )
-            }
-
-            OutlinedTextField(
-                value = uiState.smsDraft,
-                onValueChange = onSmsChanged,
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-                maxLines = 6,
-                isError = uiState.isSmsOverLimit,
-                label = { Text(text = "상대방에게 보낼 안내 문구") },
-                supportingText = {
-                    if (uiState.isSmsOverLimit) {
-                        Text(
-                            text = "70자를 초과해 분할 발송 또는 장문(LMS, 예상 ${uiState.smsSegmentCount}건)으로 전송될 수 있습니다.",
-                            color = MaterialTheme.colorScheme.error,
-                        )
+                    contentColor = if (uiState.isSmsOverLimit) {
+                        MaterialTheme.colorScheme.onErrorContainer
                     } else {
-                        Text(text = "한글 기준 70자 이내로 작성하면 단문(SMS) 1건으로 깔끔하게 발송됩니다.")
-                    }
-                },
-            )
+                        statusColors.onSuccessContainer
+                    },
+                    tabularText = true,
+                )
+            },
+        )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onResetSms) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+        OutlinedTextField(
+            value = uiState.smsDraft,
+            onValueChange = onSmsChanged,
+            modifier = Modifier.fillMaxWidth(),
+            shape = PickleShapeTokens.Input,
+            textStyle = MaterialTheme.typography.bodyLarge,
+            minLines = 3,
+            maxLines = 6,
+            isError = uiState.isSmsOverLimit,
+            label = { Text(text = "상대방에게 보낼 안내 문구") },
+            supportingText = {
+                if (uiState.isSmsOverLimit) {
+                    Text(
+                        text = "70자를 초과해 분할 발송 또는 장문(LMS, 예상 ${uiState.smsSegmentCount}건)으로 전송될 수 있습니다.",
+                        color = MaterialTheme.colorScheme.error,
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = "기본 문구 복원")
+                } else {
+                    Text(text = "한글 기준 70자 이내로 작성하면 단문(SMS) 1건으로 깔끔하게 발송됩니다.")
                 }
+            },
+        )
 
-                Button(
-                    onClick = onSaveSms,
-                    enabled = uiState.hasUnsavedSmsChanges && uiState.smsDraft.isNotBlank(),
-                ) {
-                    Text(text = "저장")
-                }
-            }
-        }
+        EditorActionsRow(
+            resetLabel = "기본 문구 복원",
+            onReset = onResetSms,
+            onSave = onSaveSms,
+            saveEnabled = uiState.hasUnsavedSmsChanges && uiState.smsDraft.isNotBlank(),
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PicklePromptEditorCard(
     uiState: MessageUiState,
@@ -242,82 +227,116 @@ private fun PicklePromptEditorCard(
     onResetPrompt: () -> Unit,
     onSavePrompt: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = "피클 에이전트 콜백 프롬프트",
-                style = MaterialTheme.typography.titleMedium,
-            )
-
-            Text(
-                text = "치환 변수 ${DefaultTemplates.PLACEHOLDER_PHONE}(전화번호), ${DefaultTemplates.PLACEHOLDER_MISSED_TIME}(부재중 시각)를 사용할 수 있습니다.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            OutlinedTextField(
-                value = uiState.promptDraft,
-                onValueChange = onPromptChanged,
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 6,
-                maxLines = 12,
-                label = { Text(text = "프롬프트 템플릿") },
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+    PickleSectionCard {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SectionHeader(title = "피클 에이전트 콜백 프롬프트")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                TextButton(onClick = onResetPrompt) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = "기본 프롬프트 복원")
-                }
-
-                Button(
-                    onClick = onSavePrompt,
-                    enabled = uiState.hasUnsavedPromptChanges && uiState.promptDraft.isNotBlank(),
-                ) {
-                    Text(text = "저장")
-                }
+                Text(
+                    text = "치환 변수",
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                PlaceholderChip(token = DefaultTemplates.PLACEHOLDER_PHONE, meaning = "전화번호")
+                PlaceholderChip(token = DefaultTemplates.PLACEHOLDER_MISSED_TIME, meaning = "부재중 시각")
             }
+        }
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        OutlinedTextField(
+            value = uiState.promptDraft,
+            onValueChange = onPromptChanged,
+            modifier = Modifier.fillMaxWidth(),
+            shape = PickleShapeTokens.Input,
+            textStyle = MaterialTheme.typography.bodyMedium,
+            minLines = 4,
+            maxLines = 12,
+            label = { Text(text = "프롬프트 템플릿") },
+        )
+
+        NestedSurface {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Visibility,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
                     Text(
                         text = "샘플 치환 미리보기 (${DefaultTemplates.SAMPLE_TEST_PHONE})",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.tabular(),
                         color = MaterialTheme.colorScheme.primary,
                     )
-                    Text(
-                        text = uiState.promptPreview,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
                 }
+                Text(
+                    text = uiState.promptPreview,
+                    style = MaterialTheme.typography.bodySmall.tabular(),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
+        }
+
+        EditorActionsRow(
+            resetLabel = "기본 프롬프트 복원",
+            onReset = onResetPrompt,
+            onSave = onSavePrompt,
+            saveEnabled = uiState.hasUnsavedPromptChanges && uiState.promptDraft.isNotBlank(),
+        )
+    }
+}
+
+@Composable
+private fun PlaceholderChip(token: String, meaning: String) {
+    Surface(
+        shape = MaterialTheme.shapes.extraSmall,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    ) {
+        Text(
+            text = "$token $meaning",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    }
+}
+
+@Composable
+private fun EditorActionsRow(
+    resetLabel: String,
+    onReset: () -> Unit,
+    onSave: () -> Unit,
+    saveEnabled: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = onReset) {
+            Icon(
+                imageVector = Icons.Rounded.Refresh,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(text = resetLabel)
+        }
+
+        Button(
+            onClick = onSave,
+            enabled = saveEnabled,
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+        ) {
+            Text(text = "저장")
         }
     }
 }
@@ -329,113 +348,132 @@ private fun PickleAppConnectionCard(
     onClearApp: () -> Unit,
     onSendTestNotification: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = "피클 앱 연결 및 테스트",
-                style = MaterialTheme.typography.titleMedium,
-            )
+    val hasSelectedApp = uiState.selectedPicklePackage.isNotBlank()
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    PickleSectionCard {
+        SectionHeader(title = "피클 앱 연결 및 테스트")
+
+        NestedSurface {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                Surface(
+                    shape = PickleShapeTokens.IconBadge,
+                    color = if (hasSelectedApp) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                    contentColor = if (hasSelectedApp) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        val hasSelectedApp = uiState.selectedPicklePackage.isNotBlank()
-                        Text(
-                            text = when {
-                                !hasSelectedApp -> "연결된 피클 앱 없음"
-                                !uiState.selectedPickleAppLabel.isNullOrBlank() -> uiState.selectedPickleAppLabel
-                                else -> "선택된 앱 (패키지)"
-                            },
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = if (hasSelectedApp) {
-                                uiState.selectedPicklePackage
-                            } else {
-                                "알림 탭 시 실행할 피클 앱을 선택해 주세요."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                    Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (hasSelectedApp) Icons.Rounded.Link else Icons.Rounded.LinkOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
+                }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = when {
+                            !hasSelectedApp -> "연결된 피클 앱 없음"
+                            !uiState.selectedPickleAppLabel.isNullOrBlank() -> uiState.selectedPickleAppLabel
+                            else -> "선택된 앱 (패키지)"
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = if (hasSelectedApp) {
+                            uiState.selectedPicklePackage
+                        } else {
+                            "알림 탭 시 실행할 앱을 선택해 주세요."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (uiState.selectedPicklePackage.isNotBlank()) {
-                            IconButton(onClick = onClearApp) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "연결 해제",
-                                )
-                            }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (hasSelectedApp) {
+                        IconButton(onClick = onClearApp) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "연결 해제",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                        OutlinedButton(onClick = onOpenPicker) {
-                            Text(text = if (uiState.selectedPicklePackage.isBlank()) "앱 선택" else "변경")
-                        }
+                    }
+                    OutlinedButton(
+                        onClick = onOpenPicker,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        Text(text = if (hasSelectedApp) "변경" else "앱 선택")
                     }
                 }
             }
+        }
 
-            HorizontalDivider()
-
-            FilledTonalButton(
-                onClick = onSendTestNotification,
-                enabled = !uiState.isSendingTest,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+        FilledTonalButton(
+            onClick = onSendTestNotification,
+            enabled = !uiState.isSendingTest,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
+        ) {
+            if (uiState.isSendingTest) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                )
+            } else {
                 Icon(
-                    imageVector = Icons.Rounded.Notifications,
+                    imageVector = Icons.Rounded.NotificationsActive,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "테스트 알림 보내기")
             }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "테스트 알림 보내기")
+        }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Info,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = "실제 문자는 발송되지 않으며, 샘플 번호(${DefaultTemplates.SAMPLE_TEST_PHONE})로 알림 → 프롬프트 복사 → 피클 앱 실행 흐름만 테스트합니다.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        Row(
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Info,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(14.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "실제 문자는 발송되지 않으며, 샘플 번호(${DefaultTemplates.SAMPLE_TEST_PHONE})로 알림 → 프롬프트 복사 → 피클 앱 실행 흐름만 테스트합니다.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -474,6 +512,7 @@ private fun InstalledAppPickerDialog(
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
+                    shape = PickleShapeTokens.Input,
                     placeholder = { Text(text = "앱 이름 또는 패키지명 검색") },
                     leadingIcon = {
                         Icon(
