@@ -126,6 +126,11 @@ class RulesViewModel @Inject constructor(
             exclusionInputError.value = "올바른 전화번호를 입력해 주세요. (예: 010-1234-5678)"
             return false
         }
+        if (!phoneNormalizer.isKoreanMobile010(normalized)) {
+            exclusionInputError.value =
+                "010 휴대폰 번호만 등록할 수 있습니다. (010 외 번호는 별도 등록 없이 자동 제외됩니다)"
+            return false
+        }
         exclusionInputError.value = null
         val cleanMemo = memo.trim()
         viewModelScope.launch {

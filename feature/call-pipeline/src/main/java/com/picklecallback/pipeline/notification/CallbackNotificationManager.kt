@@ -99,7 +99,7 @@ class CallbackNotificationManager @Inject constructor(
             "$formattedTime 부재중 · 탭하여 프롬프트 복사 후 피클 실행"
         }
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.sym_call_missed)
             .setContentTitle(title)
             .setContentText(body)
@@ -111,10 +111,46 @@ class CallbackNotificationManager @Inject constructor(
             .setContentIntent(pendingIntent)
             .setWhen(occurredAtMillis)
             .setShowWhen(true)
-            .build()
+
+        if (!isTest) {
+            builder
+                .setGroup(GROUP_KEY_MISSED_CALLBACK)
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+        }
+
+        val notification = builder.build()
 
         try {
+            val existingMissedCount = if (!isTest) {
+                notificationManager.activeNotifications.count { sbn ->
+                    sbn.id != SUMMARY_NOTIFICATION_ID && sbn.id != TEST_NOTIFICATION_ID
+                }
+            } else {
+                0
+            }
+
             notificationManager.notify(notificationId, notification)
+
+            if (!isTest && existingMissedCount >= 1) {
+                val totalCount = existingMissedCount + 1
+                val summaryText = "미확인 부재중 콜백 ${totalCount}건 · 펼쳐서 개별 프롬프트를 복사하세요"
+                val summaryNotification = NotificationCompat.Builder(context, CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.sym_call_missed)
+                    .setContentTitle("부재중 피클 콜백 (${totalCount}건)")
+                    .setContentText(summaryText)
+                    .setStyle(
+                        NotificationCompat.InboxStyle()
+                            .setSummaryText("부재중 콜백 ${totalCount}건"),
+                    )
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(NotificationCompat.CATEGORY_CALL)
+                    .setGroup(GROUP_KEY_MISSED_CALLBACK)
+                    .setGroupSummary(true)
+                    .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+                    .setAutoCancel(true)
+                    .build()
+                notificationManager.notify(SUMMARY_NOTIFICATION_ID, summaryNotification)
+            }
         } catch (e: SecurityException) {
             Log.w(TAG, "POST_NOTIFICATIONS permission rejected while posting notification")
         }
@@ -123,8 +159,10 @@ class CallbackNotificationManager @Inject constructor(
     companion object {
         private const val TAG = "CallbackNotificationMgr"
         const val CHANNEL_ID: String = "pickle_callback_handoff"
+        const val GROUP_KEY_MISSED_CALLBACK: String = "com.picklecallback.group.MISSED_CALLBACK"
         private const val CHANNEL_NAME: String = "부재중 피클 콜백"
         private const val CHANNEL_DESCRIPTION: String = "부재중 전화 발생 시 피클 AI 콜백 프롬프트 복사 및 실행 알림"
+        private const val SUMMARY_NOTIFICATION_ID: Int = 10_000
         private const val BASE_NOTIFICATION_ID: Int = 10_000
         private const val TEST_NOTIFICATION_ID: Int = 900_001
     }

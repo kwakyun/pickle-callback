@@ -194,8 +194,8 @@ private fun SmsTemplateEditorCard(
             modifier = Modifier.fillMaxWidth(),
             shape = PickleShapeTokens.Input,
             textStyle = MaterialTheme.typography.bodyLarge,
-            minLines = 3,
-            maxLines = 6,
+            minLines = 2,
+            maxLines = 4,
             isError = uiState.isSmsOverLimit,
             label = { Text(text = "상대방에게 보낼 안내 문구") },
             supportingText = {
@@ -227,6 +227,8 @@ private fun PicklePromptEditorCard(
     onResetPrompt: () -> Unit,
     onSavePrompt: () -> Unit,
 ) {
+    var isPreviewExpanded by remember { mutableStateOf(true) }
+
     PickleSectionCard {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SectionHeader(title = "피클 에이전트 콜백 프롬프트")
@@ -252,36 +254,52 @@ private fun PicklePromptEditorCard(
             shape = PickleShapeTokens.Input,
             textStyle = MaterialTheme.typography.bodyMedium,
             minLines = 4,
-            maxLines = 12,
+            maxLines = 7,
             label = { Text(text = "프롬프트 템플릿") },
         )
 
         NestedSurface {
             Column(
-                modifier = Modifier.padding(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { isPreviewExpanded = !isPreviewExpanded }
+                    .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Visibility,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Visibility,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "샘플 치환 미리보기 (${DefaultTemplates.SAMPLE_TEST_PHONE})",
+                            style = MaterialTheme.typography.labelMedium.tabular(),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     Text(
-                        text = "샘플 치환 미리보기 (${DefaultTemplates.SAMPLE_TEST_PHONE})",
-                        style = MaterialTheme.typography.labelMedium.tabular(),
-                        color = MaterialTheme.colorScheme.primary,
+                        text = if (isPreviewExpanded) "접기" else "펼치기",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text(
-                    text = uiState.promptPreview,
-                    style = MaterialTheme.typography.bodySmall.tabular(),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                if (isPreviewExpanded) {
+                    Text(
+                        text = uiState.promptPreview,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         }
 

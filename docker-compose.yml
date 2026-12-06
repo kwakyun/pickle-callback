@@ -11,6 +11,7 @@ services:
     volumes:
       - .:/workspace
       - gradle-cache:/root/.gradle
+      - robolectric-cache:/root/.m2
     environment:
       GRADLE_USER_HOME: /root/.gradle
 
@@ -37,6 +38,8 @@ services:
       EMULATOR_MEMORY: "4096"
       EMULATOR_CORES: "4"
       HEADLESS: "false"
+    networks:
+      - emu-net
     healthcheck:
       test: ["CMD-SHELL", "[ \"$$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')\" = \"1\" ]"]
       interval: 10s
@@ -46,12 +49,13 @@ services:
 
 volumes:
   gradle-cache:
+  robolectric-cache:
   avd-data:
 
-# Enable ULA IPv6 on the compose bridge network so QEMU's AI_ADDRCONFIG lookup
-# for [::1] connects the Android Emulator's virtual GSM/SMS modem cleanly.
+# Dedicated ULA IPv6 network for emulator so QEMU's AI_ADDRCONFIG lookup
+# for [::1] connects the virtual GSM/SMS modem without breaking IPv4 Maven fetches in builder.
 networks:
-  default:
+  emu-net:
     enable_ipv6: true
     ipam:
       config:

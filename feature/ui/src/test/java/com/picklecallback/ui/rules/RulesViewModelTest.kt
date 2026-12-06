@@ -49,6 +49,10 @@ class RulesViewModelTest {
         advanceUntilIdle()
         assertNotNull(viewModel.uiState.value.exclusionInputError)
 
+        assertFalse(viewModel.addExcludedNumber("02-123-4567", "유선 번호"))
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.exclusionInputError)
+
         assertTrue(viewModel.addExcludedNumber("+82 10-1234-5678", "가족"))
         advanceUntilIdle()
 

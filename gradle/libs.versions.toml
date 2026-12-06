@@ -21,6 +21,7 @@ androidxTestExtJunit = "1.2.1"
 androidxTestCore = "1.6.1"
 robolectric = "4.14.1"
 turbine = "1.2.0"
+kover = "0.9.1"
 
 [libraries]
 # Kotlin / Coroutines / DI primitives
@@ -83,3 +84,4 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

@@ -156,7 +156,7 @@ class ComposeBlackBoxUiTest {
     }
 
     @Test
-    fun `RulesScreen rejects non-010 exclusion input and normalizes valid 010 number`() {
+    fun `RulesScreen rejects malformed short phone input and normalizes valid +82 010 number`() {
         val exclusionRepo = FakeExclusionRepository()
         val viewModel = RulesViewModel(
             settingsRepository = FakeSettingsRepository(),
@@ -171,12 +171,21 @@ class ComposeBlackBoxUiTest {
             }
         }
 
-        // Scroll to excluded numbers section & input invalid landline 02-123-4567
-        composeRule.onNodeWithText("전화번호").performScrollTo().performTextInput("02-123-4567")
+        // Scroll to excluded numbers section & input malformed short number (< 8 digits)
+        composeRule.onNodeWithText("전화번호").performScrollTo().performTextInput("010-123")
         composeRule.onNodeWithText("추가").performScrollTo().performClick()
         composeRule.waitForIdle()
 
-        // List count remains (0)
+        // Validation error displayed and list count remains (0)
+        composeRule.onNodeWithText("올바른 전화번호를 입력해 주세요. (예: 010-1234-5678)").assertIsDisplayed()
+        composeRule.onNodeWithText("지정 제외 번호 (0)").assertIsDisplayed()
+
+        // Non-010 landline is also guided clearly by 010-only policy
+        composeRule.onNodeWithText("전화번호").performTextReplacement("02-123-4567")
+        composeRule.onNodeWithText("추가").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("010 휴대폰 번호만 등록할 수 있습니다. (010 외 번호는 별도 등록 없이 자동 제외됩니다)")
+            .assertIsDisplayed()
         composeRule.onNodeWithText("지정 제외 번호 (0)").assertIsDisplayed()
 
         // Replace with valid +82-10-9999-8888 + memo and add
