@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/b71d8cc6-df58-4a97-9f4f-a251a772e820
+
 # pickle-callback
 
 부재중 전화가 오면 내 번호로 상대에게 안내 문자를 자동으로 보내고, 알림 탭 한 번으로 피클 AI 에이전트가 대신 다시 전화하도록 이어 주는 온디바이스 Android 앱입니다.
@@ -33,10 +37,11 @@
 
 ## 1. 시연 영상
 
-https://github.com/user-attachments/assets/REPLACE-WITH-DEMO-VIDEO-ID
+https://github.com/user-attachments/assets/6deb27ab-7a1f-4080-8b50-9b8d8e8c6274
+
 
 <p align="center">
-  <img src="docs/assets/demo.gif" width="300" alt="pickle-callback 시연 (3배속)">
+  <img width="480" height="1040" alt="demo" src="https://github.com/user-attachments/assets/7ec52862-77e8-48e0-aa35-40707a0a15e4" />
 </p>
 
 위 GIF는 3배속 미리보기입니다. 원본 속도 영상(약 2분 10초, 720x1600, H.264)은 [docs/assets/demo.mp4](docs/assets/demo.mp4)에서 볼 수 있습니다.
