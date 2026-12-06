@@ -35,7 +35,7 @@
 
 | 원본 속도 영상 (2분 10초) | 3배속 미리보기 (GIF) |
 | :---: | :---: |
-| https://github.com/user-attachments/assets/68d1304e-1d39-47bb-93cc-e9dec2d176e9 | <img width="480" height="1040" alt="demo" src="https://github.com/user-attachments/assets/fb08e868-c434-4993-b286-15337a2093f9" /> |
+| https://github.com/user-attachments/assets/68d1304e-1d39-47bb-93cc-e9dec2d176e9 | <img width="360" alt="demo" src="https://github.com/user-attachments/assets/fb08e868-c434-4993-b286-15337a2093f9" /> |
 
 위 GIF는 3배속 미리보기입니다.
 
