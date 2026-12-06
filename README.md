@@ -1,7 +1,3 @@
-
-
-https://github.com/user-attachments/assets/b71d8cc6-df58-4a97-9f4f-a251a772e820
-
 # pickle-callback
 
 부재중 전화가 오면 내 번호로 상대에게 안내 문자를 자동으로 보내고, 알림 탭 한 번으로 피클 AI 에이전트가 대신 다시 전화하도록 이어 주는 온디바이스 Android 앱입니다.
