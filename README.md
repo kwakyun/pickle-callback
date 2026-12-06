@@ -9,8 +9,6 @@
 ![targetSdk](https://img.shields.io/badge/targetSdk-35-informational)
 
 
-https://github.com/user-attachments/assets/903ac6e1-88a0-4c3e-a211-c5fb470ae94b
-
 
 ---
 
@@ -36,9 +34,11 @@ https://github.com/user-attachments/assets/903ac6e1-88a0-4c3e-a211-c5fb470ae94b
 ## 1. 시연 영상
 
 https://github.com/user-attachments/assets/REPLACE-WITH-DEMO-VIDEO-ID
+
 <p align="center">
   <img src="docs/assets/demo.gif" width="300" alt="pickle-callback 시연 (3배속)">
 </p>
+
 위 GIF는 3배속 미리보기입니다. 원본 속도 영상(약 2분 10초, 720x1600, H.264)은 [docs/assets/demo.mp4](docs/assets/demo.mp4)에서 볼 수 있습니다.
 
 촬영 환경
