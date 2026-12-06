@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Missed-call callback arrow accent -->
+    <path
+        android:fillColor="#D8F3DC"
+        android:pathData="M56,33L67,33L67,44L63,40L54,49L44,39L47.5,35.5L54,42L59.5,36.5Z" />
+    <!-- Phone handset silhouette centered in adaptive safe zone -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43.2,51.8C45.9,57.1 50.9,62.1 56.2,64.8L60.6,60.4C61.2,59.8 62.1,59.6 62.9,59.9C65.4,60.7 68.1,61.2 70.9,61.2C72.1,61.2 73,62.1 73,63.3L73,70.9C73,72.1 72.1,73 70.9,73C51.6,73 35,56.4 35,37.1C35,35.9 35.9,35 37.1,35L44.7,35C45.9,35 46.8,35.9 46.8,37.1C46.8,39.9 47.3,42.6 48.1,45.1C48.4,45.9 48.2,46.8 47.6,47.4L43.2,51.8Z" />
+</vector>

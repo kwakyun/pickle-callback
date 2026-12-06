@@ -1,0 +1,59 @@
+services:
+  # 1) Android SDK & Gradle build/test runner (on-demand)
+  #    Usage: docker compose run --rm builder ./gradlew testDebugUnitTest assembleDebug
+  builder:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: sdk-base
+    image: pickle-callback-sdk:35
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - gradle-cache:/root/.gradle
+    environment:
+      GRADLE_USER_HOME: /root/.gradle
+
+  # 2) KVM-accelerated Android 15 (API 35) Emulator + ADB + GSM Console + noVNC
+  #    Usage: docker compose up -d emulator
+  emulator:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: emulator
+    image: pickle-callback-emulator:35
+    container_name: pickle-emulator
+    devices:
+      - /dev/kvm:/dev/kvm
+    shm_size: "2gb"
+    ports:
+      - "5554:5554"   # Emulator GSM/SMS Console
+      - "5555:5555"   # ADB over TCP
+      - "6080:6080"   # Browser noVNC Viewer (http://localhost:6080/vnc.html?autoconnect=true)
+    volumes:
+      - .:/workspace
+      - avd-data:/root/.android/avd
+    environment:
+      EMULATOR_MEMORY: "4096"
+      EMULATOR_CORES: "4"
+      HEADLESS: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "[ \"$$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')\" = \"1\" ]"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+volumes:
+  gradle-cache:
+  avd-data:
+
+# Enable ULA IPv6 on the compose bridge network so QEMU's AI_ADDRCONFIG lookup
+# for [::1] connects the Android Emulator's virtual GSM/SMS modem cleanly.
+networks:
+  default:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd00:cafe:beef::/64
+
