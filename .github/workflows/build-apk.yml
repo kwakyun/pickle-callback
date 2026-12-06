@@ -1,0 +1,125 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Test, Privacy Audit & Build Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
+
+      - name: Run unit tests and assemble Debug APK
+        run: ./gradlew :core:domain:test testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Audit merged AndroidManifest for privacy invariants
+        run: |
+          python3 - <<'EOF'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          manifest_path = "app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml"
+          tree = ET.parse(manifest_path)
+          root = tree.getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+
+          permissions = {
+              elem.attrib.get(f"{ns}name")
+              for elem in root.findall("uses-permission")
+          }
+          forbidden = {"android.permission.INTERNET", "android.permission.QUERY_ALL_PACKAGES"}
+          found_forbidden = permissions & forbidden
+          if found_forbidden:
+              sys.exit(f"Privacy violation: forbidden permissions found: {sorted(found_forbidden)}")
+
+          app = root.find("application")
+          if app is None or app.attrib.get(f"{ns}allowBackup") != "false":
+              sys.exit('Privacy violation: android:allowBackup="false" missing in merged manifest!')
+
+          handoff = None
+          for act in app.findall("activity"):
+              name = act.attrib.get(f"{ns}name", "")
+              if name.endswith("PickleHandoffActivity"):
+                  handoff = act
+                  break
+          if handoff is None:
+              sys.exit("Security violation: PickleHandoffActivity missing from merged manifest!")
+          if handoff.attrib.get(f"{ns}exported") != "false":
+              sys.exit('Security violation: PickleHandoffActivity must have android:exported="false"!')
+
+          print("Merged manifest privacy & security audit passed.")
+          print("Declared permissions:", sorted(permissions))
+          EOF
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/pickle-callback-debug.apk
+          ls -lh dist/pickle-callback-debug.apk
+
+      - name: Upload APK as Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pickle-callback-debug-apk
+          path: dist/pickle-callback-debug.apk
+          retention-days: 30
+
+      - name: Publish APK to GitHub Releases (for direct phone download)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            TITLE="Pickle Callback ${TAG}"
+            PRERELEASE_FLAG=""
+            APK_NAME="pickle-callback-${TAG}-debug.apk"
+          else
+            TAG="latest-debug"
+            TITLE="Pickle Callback (Latest Debug Build)"
+            PRERELEASE_FLAG="--prerelease"
+            APK_NAME="pickle-callback-debug.apk"
+          fi
+
+          cp dist/pickle-callback-debug.apk "dist/${APK_NAME}"
+          NOTES="자동 빌드된 개인용 Android APK입니다. (Commit: ${GITHUB_SHA::7})
+
+          - 폰 브라우저에서 아래 \`.apk\` 파일을 바로 내려받아 설치할 수 있습니다.
+          - 개인정보 감사 통과: \`INTERNET\` / \`QUERY_ALL_PACKAGES\` 권한 없음, \`allowBackup=false\`."
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/${APK_NAME}" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --target "$GITHUB_SHA"
+          else
+            gh release create "$TAG" "dist/${APK_NAME}" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --target "$GITHUB_SHA" \
+              $PRERELEASE_FLAG
+          fi
