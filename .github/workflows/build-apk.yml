@@ -107,7 +107,9 @@ jobs:
             APK_NAME="pickle-callback-debug.apk"
           fi
 
-          cp dist/pickle-callback-debug.apk "dist/${APK_NAME}"
+          if [[ "${APK_NAME}" != "pickle-callback-debug.apk" ]]; then
+            cp dist/pickle-callback-debug.apk "dist/${APK_NAME}"
+          fi
           NOTES="자동 빌드된 개인용 Android APK입니다. (Commit: ${GITHUB_SHA::7})
 
           - 폰 브라우저에서 아래 \`.apk\` 파일을 바로 내려받아 설치할 수 있습니다.
